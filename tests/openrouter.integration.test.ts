@@ -32,6 +32,7 @@ describe.skipIf(!runIntegration)("OpenRouterAgentRunner integration", () => {
 
     expect(output.agent).toBe(agent.name);
     expect(["yes", "no"]).toContain(output.decision);
-    expect(output.shared_explanation.length).toBeGreaterThan(0);
+    expect(output.confidence).toBeGreaterThanOrEqual(0);
+    expect(output.confidence).toBeLessThanOrEqual(1);
   }, 300_000);
 });
