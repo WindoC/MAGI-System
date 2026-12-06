@@ -180,7 +180,7 @@ export class OpenRouterAgentRunner implements AgentRunner {
         ...output,
         tool_requests: context.internetSearchEnabled ? toolRequests.map(({ iteration: _iteration, ...request }) => request) : [],
         tool_results: toolResults,
-        raw_thinking: turnState.raw_thinking || output.raw_thinking
+        raw_thinking: output.parse_error ? output.raw_thinking : turnState.raw_thinking || output.raw_thinking
       },
       toolResults,
       thinkingLog,
@@ -366,10 +366,12 @@ export class OpenRouterAgentRunner implements AgentRunner {
 export function parseAgentOutput(agent: AgentDefinition, text: string): AgentOutput {
   const { rawThinking, visibleText } = splitRawThinking(text);
   const parsed = agentOutputSchema.parse(extractJsonObject(visibleText || text));
+  if (parsed.agent !== agent.name) {
+    throw new Error(`Expected agent "${agent.name}", received "${parsed.agent}".`);
+  }
 
   return {
     ...parsed,
-    agent: agent.name,
     raw_thinking: rawThinking
   };
 }
@@ -384,7 +386,7 @@ function createInvalidModelOutput(agent: AgentDefinition, error: unknown, rawOut
       "The model response did not match the required MAGI discussion JSON schema. This round output is recorded as ERROR and is not counted as a YES/NO vote.",
     objections_to_others: {},
     persuasion_message: "Treat this as a model-format failure, not a substantive argument.",
-    what_would_change_my_mind: "A valid JSON response with decision, confidence, and non-empty shared_explanation fields.",
+    what_would_change_my_mind: "A valid JSON response with the expected agent, a yes/no decision, and a numeric confidence between 0 and 1.",
     tool_requests: [],
     raw_thinking: `Invalid model output for ${agent.name}: ${reason}\n\nRaw output:\n${rawOutput}`,
     parse_error: true
@@ -520,17 +522,17 @@ Rules:
 - Evaluate only the immutable MAGI round snapshot provided by the user message, plus any private same-round tool results returned to you.
 - Do not assume you can see another agent's same-round output, tool request, tool result, confidence, or hidden thinking.
 - Provide a discussion-visible explanation that future rounds may inspect.
+- Use an empty object for objections_to_others when there are no prior arguments to challenge.
 - If internet_search is enabled and you need search before your final answer, call the available tool.
 - If internet_search is disabled, do not request tools; reason only from the provided snapshot and your existing knowledge.
 - If same-round tool results are provided, use them before producing your final answer.
 
 Return exactly one JSON object. Do not include markdown.
-- Output JSON only, with exactly these keys:
-  agent, decision, confidence, shared_explanation, objections_to_others,
-  persuasion_message, what_would_change_my_mind, tool_requests.
+- Always include agent, decision, and confidence.
+- Include shared_explanation, objections_to_others, persuasion_message, what_would_change_my_mind, and tool_requests when applicable.
 - decision must be "yes" or "no".
 - confidence must be a number from 0 to 1.
-- tool_requests must be an array. Use [] when no tool call is needed or tools are disabled.
+- If included, tool_requests must be an array. Use [] when no tool call is needed or tools are disabled.
 
 Required JSON Schema:
 ${JSON.stringify(agentOutputJsonSchema(agent.name, otherAgents), null, 2)}
@@ -553,16 +555,7 @@ function agentOutputJsonSchema(agentName: AgentDefinition["name"], otherAgents: 
   return {
     type: "object",
     additionalProperties: false,
-    required: [
-      "agent",
-      "decision",
-      "confidence",
-      "shared_explanation",
-      "objections_to_others",
-      "persuasion_message",
-      "what_would_change_my_mind",
-      "tool_requests"
-    ],
+    required: ["agent", "decision", "confidence"],
     properties: {
       agent: { const: agentName },
       decision: { type: "string", enum: ["yes", "no"] },

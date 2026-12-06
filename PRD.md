@@ -407,11 +407,12 @@ Models are prompted to return only `yes` or `no`; the system produces `error` wh
 Invalid output includes:
 
 * invalid or unextractable JSON
-* missing required fields
+* missing or mismatched `agent`
 * invalid `decision`
 * invalid `confidence`
-* empty or whitespace-only `shared_explanation`
 * invalid `tool_requests`
+
+The model must provide `agent`, `decision`, and `confidence`. Missing or wrongly typed discussion text fields use empty strings. Missing or invalid `objections_to_others` uses an empty object. Omitted `tool_requests` uses an empty array.
 
 Invalid output must be recorded as an agent `ERROR` result for that round. It must not be converted into a low-confidence `NO`.
 
@@ -440,7 +441,7 @@ Purpose:
 
 ## Shared Explanation
 
-Agents must provide a discussion-visible explanation.
+Agents should provide a discussion-visible explanation when possible. A valid vote can be recorded with an empty explanation.
 
 Visibility:
 

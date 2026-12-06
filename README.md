@@ -83,7 +83,7 @@ Quota endpoints are available locally at `GET /api/auth/quota` and `POST /api/au
 ## Decision Logic
 
 - Agent decisions are `yes`, `no`, or `error`.
-- Malformed model output is recorded as `error`, including invalid JSON, invalid `decision` / `confidence`, or an empty `shared_explanation`.
+- Unparseable JSON, invalid vote fields, and invalid tool requests are recorded as `error`. Missing or wrongly typed discussion fields use empty values so a valid vote can still count.
 - `error` does not count as a YES/NO vote.
 - If one agent returns `error`, the other two agents can still reach consensus when they agree.
 - If two agents return `error` in the same round, the discussion ends with final result `error`.

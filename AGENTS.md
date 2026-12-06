@@ -60,7 +60,8 @@ $env:RUN_OPENROUTER_INTEGRATION='1'; npm run test:openrouter
 - Prefer existing local modules under `src/magi` unless a change requires moving code.
 - Do not remove audit fields to simplify implementation.
 - Do not let one agent observe another agent's same-round output, tool request, tool result, or confidence.
-- If a model returns malformed JSON, invalid `decision` / `confidence`, or an empty `shared_explanation`, preserve the raw output in audit data and mark that agent output as `decision: "error"` with `parse_error: true`.
+- If a model returns unparseable JSON, an invalid or mismatched `agent`, invalid `decision` / `confidence`, or invalid `tool_requests`, preserve the raw output in audit data and mark that agent output as `decision: "error"` with `parse_error: true`.
+- Accept missing or wrongly typed discussion fields by defaulting the explanation, persuasion, and change-of-mind fields to empty strings and objections to an empty object.
 - Keep the agent output JSON Schema in the system prompt when changing model prompting.
 - Do not use dummy/local fallback results for enabled internet search. If OpenRouter search fails, preserve an inspectable empty result set instead of fabricating sources.
 - Tool calling must support multiple tool calls in one model response and multiple model/tool iterations in one round, bounded by `MAGI_MAX_TOOL_ITERATIONS`.
